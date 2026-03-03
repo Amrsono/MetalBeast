@@ -2,7 +2,6 @@
 
 import { create } from 'zustand'
 import { SynthParams, defaultSynthParams } from '../audio/Synth'
-import { AudioBuffer } from '../audio/Sampler'
 
 export type DrumRow = 'kick' | 'snare' | 'hihat' | 'clap' | 'tom'
 export const DRUM_ROWS: DrumRow[] = ['kick', 'snare', 'hihat', 'clap', 'tom']

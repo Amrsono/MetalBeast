@@ -40,9 +40,8 @@ export function Mixer() {
                         <input
                             type="range" min={0} max={1} step={0.01} value={masterVolume}
                             onChange={e => { setMasterVolume(Number(e.target.value)); engine.setMasterVolume(Number(e.target.value)) }}
-                            orient="vertical"
                             className="h-full"
-                            style={{ writingMode: 'vertical-rl', accentColor: '#00d4ff', cursor: 'pointer', width: 24 }}
+                            style={{ writingMode: 'vertical-lr' as const, direction: 'rtl' as const, accentColor: '#00d4ff', cursor: 'pointer', width: 24 }}
                         />
                     </div>
                     <span className="text-xs font-mono" style={{ color: '#00d4ff' }}>{Math.round(masterVolume * 100)}</span>
@@ -64,10 +63,11 @@ export function Mixer() {
     )
 }
 
-function MixerChannel({ ch, onChange }: {
-    ch: ReturnType<typeof useAppStore.getState>['mixerChannels'][0],
-    onChange: (d: Partial<typeof ch>) => void
-}) {
+interface MixerChProps {
+    ch: { id: string; label: string; volume: number; pan: number; muted: boolean; soloed: boolean }
+    onChange: (d: Partial<MixerChProps['ch']>) => void
+}
+function MixerChannel({ ch, onChange }: MixerChProps) {
     const chColor = ch.id === 'drums' ? '#00d4ff' : ch.id === 'synth' ? '#8b5cf6' : ch.id === 'sampler' ? '#ec4899' : ch.id === 'deckA' ? '#10b981' : '#f59e0b'
 
     return (
@@ -83,8 +83,7 @@ function MixerChannel({ ch, onChange }: {
                 <input
                     type="range" min={0} max={1} step={0.01} value={ch.volume}
                     onChange={e => onChange({ volume: Number(e.target.value) })}
-                    orient="vertical"
-                    style={{ writingMode: 'vertical-rl', accentColor: chColor, cursor: 'pointer', height: 100, width: 20 }}
+                    style={{ writingMode: 'vertical-lr' as const, direction: 'rtl' as const, accentColor: chColor, cursor: 'pointer', height: 100, width: 20 }}
                 />
             </div>
 

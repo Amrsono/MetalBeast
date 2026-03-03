@@ -5,12 +5,13 @@ import { getSynth } from '../layout/Header'
 import { AudioEngine } from '../../audio/AudioEngine'
 import { Knob } from '../shared/Knob'
 
-const WAVEFORMS: OscillatorType[] = ['sine', 'triangle', 'sawtooth', 'square']
-const WAVE_ICONS: Record<OscillatorType, string> = {
+type UISynthType = Exclude<OscillatorType, 'custom'>
+const WAVEFORMS: UISynthType[] = ['sine', 'triangle', 'sawtooth', 'square']
+const WAVE_ICONS: Record<UISynthType, string> = {
     sine: '∿', triangle: '△', sawtooth: '⊿', square: '⊓',
 }
 
-function OscSelector({ value, onChange }: { value: OscillatorType; onChange: (v: OscillatorType) => void }) {
+function OscSelector({ value, onChange }: { value: UISynthType; onChange: (v: UISynthType) => void }) {
     return (
         <div className="flex gap-1">
             {WAVEFORMS.map(w => (
@@ -40,7 +41,7 @@ export function SynthPanel() {
                 {/* OSC 1 */}
                 <div className="bg-mid rounded-lg p-3 border border-border">
                     <div className="text-xs font-bold text-accent-purple mb-2 font-mono tracking-wider">OSC 1</div>
-                    <OscSelector value={synthParams.osc1Type} onChange={v => updateSynthParam('osc1Type', v)} />
+                    <OscSelector value={synthParams.osc1Type as UISynthType} onChange={v => updateSynthParam('osc1Type', v)} />
                     <div className="mt-3">
                         <Knob value={synthParams.osc1Gain} min={0} max={1} label="LEVEL" color="#8b5cf6"
                             onChange={v => updateSynthParam('osc1Gain', v)} />
@@ -50,7 +51,7 @@ export function SynthPanel() {
                 {/* OSC 2 */}
                 <div className="bg-mid rounded-lg p-3 border border-border">
                     <div className="text-xs font-bold text-accent-cyan mb-2 font-mono tracking-wider">OSC 2</div>
-                    <OscSelector value={synthParams.osc2Type} onChange={v => updateSynthParam('osc2Type', v)} />
+                    <OscSelector value={synthParams.osc2Type as UISynthType} onChange={v => updateSynthParam('osc2Type', v)} />
                     <div className="mt-3 flex gap-3">
                         <Knob value={synthParams.osc2Gain} min={0} max={1} label="LEVEL" color="#00d4ff"
                             onChange={v => updateSynthParam('osc2Gain', v)} />
