@@ -12,6 +12,7 @@ export class AudioEngine {
     public delayFeedback: GainNode
     public delayWet: GainNode
     public masterOut: GainNode
+    private channelNodes: Map<string, { gain: GainNode; panner: StereoPannerNode }> = new Map()
 
     private constructor() {
         this.ctx = new AudioContext()
@@ -57,6 +58,16 @@ export class AudioEngine {
         this.delayFeedback.connect(this.delayNode)
         this.delayFeedback.connect(this.delayWet)
         this.delayWet.connect(this.masterOut)
+
+        // Initialize Mixer Channels
+        const channels = ['kick', 'snare', 'hihat', 'perc', 'bass', 'lead', 'cntr', 'arp', 'pad', 'keys', 'vox', 'fx', 'deckA', 'deckB']
+        channels.forEach(id => {
+            const gain = this.ctx.createGain()
+            const panner = this.ctx.createStereoPanner()
+            gain.connect(panner)
+            panner.connect(this.masterGain)
+            this.channelNodes.set(id, { gain, panner })
+        })
     }
 
     static getInstance(): AudioEngine {
@@ -66,6 +77,17 @@ export class AudioEngine {
 
     resume() {
         if (this.ctx.state === 'suspended') this.ctx.resume()
+    }
+
+    getChannelGain(id: string): GainNode {
+        return this.channelNodes.get(id)?.gain || this.masterGain
+    }
+
+    updateChannel(id: string, volume: number, pan: number, muted: boolean) {
+        const nodes = this.channelNodes.get(id)
+        if (!nodes) return
+        nodes.gain.gain.setTargetAtTime(muted ? 0 : volume, this.ctx.currentTime, 0.02)
+        nodes.panner.pan.setTargetAtTime(pan, this.ctx.currentTime, 0.02)
     }
 
     setMasterVolume(v: number) { this.masterGain.gain.value = v }

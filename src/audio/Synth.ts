@@ -16,6 +16,7 @@ export interface SynthParams {
     release: number
     reverbSend: number
     delaySend: number
+    channelId?: string
 }
 
 export const defaultSynthParams: SynthParams = {
@@ -32,6 +33,7 @@ export const defaultSynthParams: SynthParams = {
     release: 0.4,
     reverbSend: 0.2,
     delaySend: 0.1,
+    channelId: 'lead',
 }
 
 export class Synth {
@@ -74,12 +76,14 @@ export class Synth {
         envGain.gain.linearRampToValueAtTime(velocity, now + p.attack)
         envGain.gain.linearRampToValueAtTime(velocity * p.sustain, now + p.attack + p.decay)
 
+        const channelGain = this.engine.getChannelGain(this.params.channelId || 'lead')
+
         osc1.connect(osc1Gain)
         osc2.connect(osc2Gain)
         osc1Gain.connect(filter)
         osc2Gain.connect(filter)
         filter.connect(envGain)
-        envGain.connect(masterGain)
+        envGain.connect(channelGain)
 
         osc1.start(now)
         osc2.start(now)

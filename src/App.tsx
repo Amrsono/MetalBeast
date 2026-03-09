@@ -57,17 +57,6 @@ export default function App() {
                 )}
             </main>
 
-            {/* Status bar */}
-            <footer className="flex items-center gap-4 px-4 py-1 border-t border-border text-xs font-mono text-text-muted"
-                style={{ background: '#0a0a0f', height: 24 }}>
-                <span style={{ color: '#00d4ff' }}>BEAST DAW v1.0</span>
-                <span>·</span>
-                <span>Web Audio API</span>
-                <span>·</span>
-                <span>Click anywhere to unlock audio</span>
-                <div className="flex-1" />
-                <span>React 18 + Vite + TypeScript</span>
-            </footer>
         </div>
     )
 }

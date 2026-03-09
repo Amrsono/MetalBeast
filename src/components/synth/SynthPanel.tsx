@@ -35,7 +35,18 @@ export function SynthPanel() {
 
     return (
         <div className="panel-card p-4 flex flex-col gap-4 overflow-y-auto">
-            <h2 className="text-xs font-bold tracking-widest text-text-muted uppercase">Synthesis Engine</h2>
+            <div className="bg-mid rounded-lg p-3 border border-border">
+                <div className="text-xs font-bold text-accent-cyan mb-3 font-mono tracking-wider">ROUTING</div>
+                <div className="flex gap-2 flex-wrap">
+                    {(['lead', 'bass', 'pad', 'arp', 'cntr', 'keys', 'fx'] as const).map(ch => (
+                        <button key={ch} onClick={() => updateSynthParam('channelId', ch)}
+                            className={`btn-neon ${synthParams.channelId === ch ? 'active' : ''}`}
+                            style={{ fontSize: 9, padding: '4px 8px' }}>
+                            {ch.toUpperCase()}
+                        </button>
+                    ))}
+                </div>
+            </div>
 
             <div className="grid grid-cols-2 gap-4">
                 {/* OSC 1 */}

@@ -29,8 +29,9 @@ export class Sampler {
         src.buffer = buffer
         src.playbackRate.value = pitch
         gain.gain.value = volume
+        const channelGain = this.engine.getChannelGain('vox')
         src.connect(gain)
-        gain.connect(masterGain)
+        gain.connect(channelGain)
         const t = time ?? ctx.currentTime
         src.start(t)
     }

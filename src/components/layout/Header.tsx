@@ -24,7 +24,7 @@ export function Header() {
     const {
         isPlaying, setIsPlaying, isRecording, setIsRecording,
         bpm, setBpm, setCurrentStep, drumPattern, drumVolumes, synthParams,
-        pianoRollNotes, masterVolume, setMasterVolume, activePanel, setActivePanel,
+        pianoRollNotes, mixerChannels, masterVolume, setMasterVolume, activePanel, setActivePanel,
     } = useAppStore()
 
     const bpmRef = useRef(bpm)
@@ -34,6 +34,13 @@ export function Header() {
         clock.setBPM(bpm)
         AudioEngine.getInstance().setMasterVolume(masterVolume)
     }, [bpm, masterVolume])
+
+    useEffect(() => {
+        const engine = AudioEngine.getInstance()
+        mixerChannels.forEach(ch => {
+            engine.updateChannel(ch.id, ch.volume, ch.pan, ch.muted)
+        })
+    }, [mixerChannels])
 
     useEffect(() => {
         const synth = getSynth()
