@@ -26,11 +26,18 @@ function OscSelector({ value, onChange }: { value: UISynthType; onChange: (v: UI
 }
 
 export function SynthPanel() {
-    const { synthParams, updateSynthParam } = useAppStore()
+    const { synthParams, updateSynthParam, startLiveNote, stopLiveNote } = useAppStore()
+    const synth = getSynth()
 
-    const playNote = (midi: number) => {
+    const handleNoteOn = (midi: number) => {
         AudioEngine.getInstance().resume()
-        getSynth().noteOnOff(midi, 0.8, 0.5)
+        synth.noteOn(midi, 0.8)
+        startLiveNote(midi)
+    }
+
+    const handleNoteOff = (midi: number) => {
+        synth.noteOff(midi)
+        stopLiveNote(midi)
     }
 
     return (
@@ -108,7 +115,10 @@ export function SynthPanel() {
                 <div className="text-xs font-bold text-accent-orange mb-3 font-mono tracking-wider">TEST KEYBOARD</div>
                 <div className="flex gap-1 flex-wrap">
                     {[60, 62, 64, 65, 67, 69, 71, 72, 74, 76].map(midi => (
-                        <button key={midi} onMouseDown={() => playNote(midi)}
+                        <button key={midi} 
+                            onPointerDown={() => handleNoteOn(midi)}
+                            onPointerUp={() => handleNoteOff(midi)}
+                            onMouseLeave={() => handleNoteOff(midi)}
                             className="btn-neon btn-purple"
                             style={{ fontSize: 9, padding: '6px 10px' }}>
                             {['C', 'D', 'E', 'F', 'G', 'A', 'B', 'C', 'D', 'E'][midi - 60 < 0 ? 0 : midi - 60 > 9 ? 9 : midi - 60]}

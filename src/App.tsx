@@ -9,12 +9,15 @@ import { SamplerBank } from './components/sampler/SamplerBank'
 import { Mixer } from './components/mixer/Mixer'
 import { VirtualDecks } from './components/dj/VirtualDecks'
 import { EffectsRack } from './components/effects/EffectsRack'
+import { MetalLab } from './components/metal/MetalLab'
+import { OrientationPrompt } from './components/shared/OrientationPrompt'
 
 export default function App() {
     const { activePanel } = useAppStore()
 
     return (
-        <div className="flex flex-col h-full w-full overflow-hidden" style={{ background: '#0a0a0f' }}>
+        <div className="flex flex-col w-full overflow-hidden" style={{ background: '#0a0a0f', height: '100dvh' }}>
+            <OrientationPrompt />
             <Header />
             <main className="flex-1 overflow-hidden p-3">
                 {activePanel === 'sequencer' && (
@@ -53,6 +56,11 @@ export default function App() {
                 {activePanel === 'effects' && (
                     <div className="h-full overflow-y-auto">
                         <EffectsRack />
+                    </div>
+                )}
+                {activePanel === 'metal' && (
+                    <div className="h-full overflow-hidden">
+                        <MetalLab />
                     </div>
                 )}
             </main>

@@ -7,12 +7,23 @@ import { DrumSynth, DrumType } from '../../audio/DrumSynth'
 import { Synth } from '../../audio/Synth'
 import { Recorder } from '../../audio/Recorder'
 import { AudioEngine } from '../../audio/AudioEngine'
+import { MetalSynth } from '../../audio/MetalSynth'
+import { MetalDrums } from '../../audio/MetalDrums'
+import { VocalProcessor } from '../../audio/VocalProcessor'
+import { MetalLogic } from '../../audio/MetalLogic'
 import { VUMeter } from '../shared/VUMeter'
+import { getSampler, loadedBuffers } from '../sampler/SamplerBank'
 
 const clock = new Clock()
 const drumSynth = new DrumSynth()
 let synthInstance: Synth | null = null
 let recorder: Recorder | null = null
+
+// Metal singletons
+let metalSynth: MetalSynth | null = null
+let metalDrums: MetalDrums | null = null
+let vocalProcessor: VocalProcessor | null = null
+let metalLogic: MetalLogic | null = null
 
 export { clock, drumSynth }
 export function getSynth() {
@@ -20,12 +31,44 @@ export function getSynth() {
     return synthInstance
 }
 
+export function getMetalEngines() {
+    if (!metalSynth) metalSynth = new MetalSynth()
+    if (!metalDrums) metalDrums = new MetalDrums()
+    if (!vocalProcessor) vocalProcessor = new VocalProcessor()
+    if (!metalLogic) metalLogic = new MetalLogic(metalSynth, metalDrums, vocalProcessor)
+    return { metalSynth, metalDrums, vocalProcessor, metalLogic }
+}
+
 export function Header() {
-    const {
-        isPlaying, setIsPlaying, isRecording, setIsRecording,
-        bpm, setBpm, setCurrentStep, drumPattern, drumVolumes, synthParams,
-        pianoRollNotes, mixerChannels, masterVolume, setMasterVolume, activePanel, setActivePanel,
-    } = useAppStore()
+    // Selectors to prevent re-renders on every pattern change
+    const isPlaying = useAppStore(s => s.isPlaying)
+    const setIsPlaying = useAppStore(s => s.setIsPlaying)
+    const isRecording = useAppStore(s => s.isRecording)
+    const setIsRecording = useAppStore(s => s.setIsRecording)
+    const bpm = useAppStore(s => s.bpm)
+    const setBpm = useAppStore(s => s.setBpm)
+    const setCurrentStep = useAppStore(s => s.setCurrentStep)
+    const drumVolumes = useAppStore(s => s.drumVolumes)
+    const synthParams = useAppStore(s => s.synthParams)
+    const mixerChannels = useAppStore(s => s.mixerChannels)
+    const masterVolume = useAppStore(s => s.masterVolume)
+    const setMasterVolume = useAppStore(s => s.setMasterVolume)
+    const activePanel = useAppStore(s => s.activePanel)
+    const setActivePanel = useAppStore(s => s.setActivePanel)
+    const metalPattern = useAppStore(s => s.metalPattern)
+    const metalRowRepeat = useAppStore(s => s.metalRowRepeat)
+    const metalSubGenre = useAppStore(s => s.metalSubGenre)
+    const metalGuitarHeat = useAppStore(s => s.metalGuitarHeat)
+    const metalVoxSamples = useAppStore(s => s.metalVoxSamples)
+    const metalExtVocalBuffer = useAppStore(s => s.metalExtVocalBuffer)
+    const metalExtVocalLoop = useAppStore(s => s.metalExtVocalLoop)
+    const metalGuitarSustain = useAppStore(s => s.metalGuitarSustain)
+    const metalLoopActive = useAppStore(s => s.metalLoopActive)
+    const metalLoopStart = useAppStore(s => s.metalLoopStart)
+    const metalLoopEnd = useAppStore(s => s.metalLoopEnd)
+    const pianoRollLoopActive = useAppStore(s => s.pianoRollLoopActive)
+    const pianoRollLoopStart = useAppStore(s => s.pianoRollLoopStart)
+    const pianoRollLoopEnd = useAppStore(s => s.pianoRollLoopEnd)
 
     const bpmRef = useRef(bpm)
     bpmRef.current = bpm
@@ -34,6 +77,15 @@ export function Header() {
         clock.setBPM(bpm)
         AudioEngine.getInstance().setMasterVolume(masterVolume)
     }, [bpm, masterVolume])
+
+    useEffect(() => {
+        if (isPlaying) {
+            AudioEngine.getInstance().resume()
+            clock.start()
+        } else {
+            clock.stop()
+        }
+    }, [isPlaying])
 
     useEffect(() => {
         const engine = AudioEngine.getInstance()
@@ -48,37 +100,163 @@ export function Header() {
     }, [synthParams])
 
     useEffect(() => {
+        if (activePanel === 'pianoroll') {
+            clock.totalSteps = 32
+            clock.setLoopRegion(pianoRollLoopStart, pianoRollLoopEnd, pianoRollLoopActive)
+        } else if (activePanel === 'metal') {
+            clock.totalSteps = 16
+            clock.setLoopRegion(metalLoopStart, metalLoopEnd, metalLoopActive)
+        } else {
+            clock.totalSteps = 16
+            clock.setLoopRegion(0, 15, false)
+        }
+    }, [activePanel, metalLoopActive, metalLoopStart, metalLoopEnd, pianoRollLoopActive, pianoRollLoopStart, pianoRollLoopEnd])
+
+    useEffect(() => {
         clock.clearCallbacks()
         clock.onStep((step, time) => {
-            setCurrentStep(step)
-            // Trigger drums
-            const rows: DrumType[] = ['kick', 'snare', 'hihat', 'clap', 'tom']
-            rows.forEach(row => {
-                if (drumPattern[row]?.[step]) {
-                    drumSynth.trigger(row, time, drumVolumes[row as keyof typeof drumVolumes])
-                }
-            })
-            // Trigger piano roll notes
-            const synth = getSynth()
-            pianoRollNotes.forEach(note => {
-                if (note.startStep === step) {
-                    const stepDur = 60 / bpmRef.current / 4
-                    synth.noteOnOff(note.midi, note.velocity, note.lengthSteps * stepDur)
-                }
-            })
-        })
-    }, [drumPattern, drumVolumes, pianoRollNotes, setCurrentStep])
+            try {
+                const state = useAppStore.getState()
+                
+                // 1. ARRANGER PROGRESSION
+                let activeSamplerPattern = state.samplerPattern
+                let activeDrumPattern = state.drumPattern
 
-    const handlePlayStop = () => {
+                if (state.isArrangerMode && state.samplerArranger.length > 0) {
+                    const arrStep = state.arrangerStep
+                    const arrItem = state.samplerArranger[arrStep]
+                    
+                    if (arrItem) {
+                        activeSamplerPattern = state.samplerPatterns[arrItem.samplerIdx] || state.samplerPattern
+                        activeDrumPattern = state.drumPatterns[arrItem.drumIdx] || state.drumPattern
+                        
+                        // Switch patterns and repeat count atomically
+                        if (step === 15) {
+                            state.advanceArranger(step)
+                        }
+                    }
+                }
+
+                setCurrentStep(step)
+                
+                // 2. DRUM SEQUENCER
+                const drumRows: DrumType[] = ['kick', 'snare', 'hihat', 'clap', 'tom']
+                drumRows.forEach(row => {
+                    if (activeDrumPattern?.[row]?.[step]) {
+                        drumSynth.trigger(row, time, state.drumVolumes[row as keyof typeof state.drumVolumes] || 0.8)
+                    }
+                })
+
+                // 3. PIANO ROLL notes
+                state.pianoRollNotes.forEach(note => {
+                    if (note.startStep === step) {
+                        const synth = getSynth()
+                        const stepDur = 60 / bpmRef.current / 4
+                        synth.noteOnOff(note.midi, note.velocity, note.lengthSteps * stepDur)
+                    }
+                })
+
+                // 4. SAMPLER PADS
+                const sampler = getSampler()
+                for (let i = 0; i < 8; i++) {
+                    if (activeSamplerPattern?.[i]?.[step % 16]) {
+                        // Avoid machine-gun triggers for long highlighted blocks
+                        const prevStep = (step - 1 + 16) % 16
+                        const isNewBlock = !activeSamplerPattern[i]?.[prevStep]
+                        
+                        if (isNewBlock || step === 0) {
+                            const buf = loadedBuffers.get(i)
+                            const pad = state.samplerPads.find(p => p.id === i)
+                            if (buf && pad) {
+                                sampler.trigger(buf, pad.volume, pad.pitch, time, pad.loopEnabled)
+                            }
+                        }
+                    }
+                }
+
+                // 5. METAL PROCEDURAL ENGINE
+                if (state.metalRitualActive) {
+                    const { metalLogic } = getMetalEngines()
+                    const config = {
+                        subGenre: state.metalSubGenre,
+                        durationMins: state.metalSessionDuration,
+                        bpm: bpmRef.current,
+                        riffType: state.metalRiffType
+                    }
+                    const timeSync = clock.ctx.currentTime + (time - clock.ctx.currentTime)
+                    metalLogic.generateStep(step, config, timeSync)
+                }
+
+                // 6. METAL SEQUENCER
+                if (metalPattern) {
+                    const { metalSynth, metalDrums, vocalProcessor } = getMetalEngines()
+                    const timeSync = clock.ctx.currentTime + (time - clock.ctx.currentTime)
+
+                    const isTrigger = (rowIdx: string) => {
+                        const patternVal = metalPattern[rowIdx]?.[step]
+                        const repeatVal = metalRowRepeat[rowIdx]
+                        if (patternVal) return true
+                        if (!repeatVal) return false
+                        
+                        if (metalSubGenre === 'doom' || metalSubGenre === 'sludge') {
+                            return step === 0 
+                        }
+                        return (['tremolo', 'solo', 'kick'].includes(rowIdx)) ? true : step % 2 === 0 
+                    }
+
+                    if (isTrigger('chug')) metalSynth.guitarOn(36, metalSubGenre as any, metalGuitarHeat, 0.8, { sustain: metalGuitarSustain })
+                    if (isTrigger('tremolo')) metalSynth.guitarOn(36, 'death', metalGuitarHeat, 0.8, { sustain: metalGuitarSustain })
+                    if (isTrigger('powerchord')) metalSynth.guitarOn(36, 'doom', metalGuitarHeat, 0.8, { sustain: metalGuitarSustain, hunting: true })
+                    if (isTrigger('solo')) {
+                        const soloNotes = [60, 63, 65, 67]
+                        metalSynth.guitarOn(soloNotes[step % 4], metalSubGenre as any, metalGuitarHeat, 0.8, { shred: true })
+                    }
+                    if (isTrigger('ext_vox')) {
+                        vocalProcessor.stopVocal('ext_vox')
+                        vocalProcessor.triggerVocal('ext_vox', timeSync, metalExtVocalBuffer)
+                    }
+                    if (isTrigger('kick')) metalDrums.trigger('kick', metalSubGenre === 'black' ? 'death' : metalSubGenre, timeSync, 1.0)
+                    if (isTrigger('snare')) metalDrums.trigger('snare', metalSubGenre === 'black' ? 'death' : metalSubGenre, timeSync, 0.9)
+                    
+                    const voxStyles = ['v_m_growl', 'v_m_demonic', 'v_m_harsh', 'v_m_clean', 'v_f_growl', 'v_f_clean', 'v_f_angelic', 'v_f_operatic', 'v_f_symphonic']
+                    voxStyles.forEach(style => {
+                        if (isTrigger(style)) vocalProcessor.triggerVocal(style, timeSync, metalVoxSamples[style])
+                    })
+
+                    if (isTrigger('bell')) {
+                        metalSynth.bellOn(36 + Math.floor(Math.random() * 12))
+                    }
+                }
+            } catch (err) {
+                console.warn("DAW Clock Trigger Error:", err)
+            }
+        })
+    }, [setCurrentStep, activePanel, metalLoopActive, metalLoopStart, metalLoopEnd, pianoRollLoopActive, pianoRollLoopStart, pianoRollLoopEnd])
+
+    const handlePlay = () => {
         AudioEngine.getInstance().resume()
-        if (isPlaying) {
-            clock.stop()
-            setIsPlaying(false)
-            setCurrentStep(0)
-        } else {
+        if (!isPlaying) {
             clock.start()
             setIsPlaying(true)
         }
+    }
+
+    const handleStop = () => {
+        if (isPlaying) {
+            clock.stop()
+            setIsPlaying(false)
+            
+            // KILL ALL SOUNDS
+            const engines = getMetalEngines()
+            engines.metalSynth.allNotesOff()
+            engines.vocalProcessor.allNotesOff()
+        }
+    }
+
+    const handleReset = () => {
+        handleStop()
+        clock.reset()
+        setCurrentStep(clock.getStep())
     }
 
     const handleRecord = async () => {
@@ -97,40 +275,27 @@ export function Header() {
         }
     }
 
-    const panels: Array<AppState['activePanel']> = ['sequencer', 'pianoroll', 'synth', 'sampler', 'mixer', 'dj', 'effects']
+    const panels: Array<AppState['activePanel']> = ['sequencer', 'pianoroll', 'synth', 'sampler', 'mixer', 'dj', 'effects', 'metal']
     type AppState = ReturnType<typeof useAppStore.getState>
 
     return (
-        <header className="flex items-center gap-3 px-4 py-2 bg-darkest border-b border-border" style={{ height: 64 }}>
-            {/* Logo */}
+        <header className="flex items-center gap-3 px-4 py-2 bg-darkest border-b border-border flex-wrap md:flex-nowrap h-auto md:h-16">
             <div className="flex items-center gap-2 mr-4">
-                <div className="text-2xl font-bold tracking-widest" style={{ color: '#00d4ff', textShadow: '0 0 20px #00d4ff88', fontFamily: 'Space Mono' }}>
-                    BEAST
+                <div className="text-xl md:text-2xl font-bold tracking-widest whitespace-nowrap" style={{ color: '#00d4ff', textShadow: '0 0 20px #00d4ff88', fontFamily: 'Space Mono' }}>
+                    BEAST V2
                 </div>
-                <div className="text-xs text-text-muted font-mono">DAW v1.0</div>
             </div>
 
-            {/* Transport */}
             <div className="flex items-center gap-2">
-                <button
-                    id="btn-play"
-                    onClick={handlePlayStop}
-                    className={`btn-neon ${isPlaying ? 'active' : ''}`}
-                    style={{ width: 48, fontSize: 16 }}
-                >
-                    {isPlaying ? '⏹' : '▶'}
+                <button onClick={handleReset} className="btn-neon" title="Reset to Start">⏮</button>
+                <button onClick={isPlaying ? handleStop : handlePlay} className={`btn-neon ${isPlaying ? 'active' : ''}`} style={{ width: 60 }}>
+                    {isPlaying ? '⏹ STOP' : '▶ PLAY'}
                 </button>
-                <button
-                    id="btn-record"
-                    onClick={handleRecord}
-                    className={`btn-neon btn-red ${isRecording ? 'active recording-blink' : ''}`}
-                    style={{ width: 40 }}
-                >
+                <button onClick={handleRecord} className={`btn-neon btn-red ${isRecording ? 'active recording-blink' : ''}`} style={{ width: 40 }} title="Record">
                     ⏺
                 </button>
             </div>
 
-            {/* BPM */}
             <div className="flex items-center gap-2 mx-2">
                 <span className="text-xs text-text-muted font-mono">BPM</span>
                 <input
@@ -149,7 +314,6 @@ export function Header() {
                 </div>
             </div>
 
-            {/* Master volume */}
             <div className="flex items-center gap-2 mx-2">
                 <span className="text-xs text-text-muted font-mono">VOL</span>
                 <input
@@ -161,22 +325,28 @@ export function Header() {
                 <span className="text-xs font-mono text-text-muted w-8">{Math.round(masterVolume * 100)}%</span>
             </div>
 
-            {/* VU Meter */}
-            <div className="flex-1 max-w-xs mx-2">
+            <div className="hidden sm:block flex-1 max-w-xs mx-2">
                 <VUMeter height={40} />
             </div>
 
-            {/* Panel switcher */}
-            <nav className="flex items-center gap-1 ml-auto">
-                {(['sequencer', 'pianoroll', 'synth', 'sampler', 'mixer', 'dj', 'effects'] as const).map(p => (
+            <nav className="flex items-center gap-1 ml-auto overflow-x-auto py-1 no-scrollbar">
+                {panels.map(p => (
                     <button
                         key={p}
                         id={`nav-${p}`}
                         onClick={() => setActivePanel(p)}
-                        className={`btn-neon ${activePanel === p ? 'active' : ''}`}
-                        style={{ fontSize: 9, padding: '4px 8px', letterSpacing: 0.5 }}
+                        className={`btn-neon whitespace-nowrap ${activePanel === p ? 'active' : ''} ${p === 'metal' ? 'btn-red' : ''}`}
+                        style={{ 
+                            fontSize: 9, 
+                            padding: '4px 8px', 
+                            letterSpacing: 0.5, 
+                            minWidth: 'fit-content',
+                            borderColor: p === 'metal' ? '#ef444488' : undefined,
+                            color: p === 'metal' ? '#ef4444' : undefined,
+                            boxShadow: (p === 'metal' && activePanel === p) ? '0 0 20px #ef444466' : undefined
+                        }}
                     >
-                        {p === 'sequencer' ? 'SEQ' : p === 'pianoroll' ? 'ROLL' : p === 'synth' ? 'SYNTH' : p === 'sampler' ? 'SMPL' : p === 'mixer' ? 'MIX' : p === 'dj' ? 'DJ' : 'FX'}
+                        {p === 'sequencer' ? 'SEQ' : p === 'pianoroll' ? 'ROLL' : p === 'synth' ? 'SYNTH' : p === 'sampler' ? 'SMPL' : p === 'mixer' ? 'MIX' : p === 'dj' ? 'DJ' : p === 'effects' ? 'FX' : 'METAL'}
                     </button>
                 ))}
             </nav>

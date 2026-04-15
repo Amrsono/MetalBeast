@@ -12,6 +12,7 @@ export class AudioEngine {
     public delayFeedback: GainNode
     public delayWet: GainNode
     public masterOut: GainNode
+    public limiter: DynamicsCompressorNode
     private channelNodes: Map<string, { gain: GainNode; panner: StereoPannerNode }> = new Map()
 
     private constructor() {
@@ -41,11 +42,19 @@ export class AudioEngine {
         this.masterOut = this.ctx.createGain()
         this.masterOut.gain.value = 1.0
 
+        this.limiter = this.ctx.createDynamicsCompressor()
+        this.limiter.threshold.setValueAtTime(-0.5, this.ctx.currentTime)
+        this.limiter.knee.setValueAtTime(0, this.ctx.currentTime)
+        this.limiter.ratio.setValueAtTime(20, this.ctx.currentTime)
+        this.limiter.attack.setValueAtTime(0.003, this.ctx.currentTime)
+        this.limiter.release.setValueAtTime(0.1, this.ctx.currentTime)
+
         // Wire up: master → compressor → analyser → out
         this.masterGain.connect(this.compressor)
         this.compressor.connect(this.analyser)
         this.analyser.connect(this.masterOut)
-        this.masterOut.connect(this.ctx.destination)
+        this.masterOut.connect(this.limiter)
+        this.limiter.connect(this.ctx.destination)
 
         // Reverb bus
         this.masterGain.connect(this.reverbNode)
@@ -60,7 +69,10 @@ export class AudioEngine {
         this.delayWet.connect(this.masterOut)
 
         // Initialize Mixer Channels
-        const channels = ['kick', 'snare', 'hihat', 'perc', 'bass', 'lead', 'cntr', 'arp', 'pad', 'keys', 'vox', 'fx', 'deckA', 'deckB']
+        const channels = [
+            'kick', 'snare', 'hihat', 'perc', 'bass', 'lead', 'cntr', 'arp', 'pad', 'keys', 'vox', 'fx', 'deckA', 'deckB',
+            'metal-gt', 'metal-bs', 'metal-dr', 'metal-flute', 'metal-violin', 'metal-vox', 'metal-vox-ext', 'metal-ambient'
+        ]
         channels.forEach(id => {
             const gain = this.ctx.createGain()
             const panner = this.ctx.createStereoPanner()
@@ -77,6 +89,16 @@ export class AudioEngine {
 
     resume() {
         if (this.ctx.state === 'suspended') this.ctx.resume()
+    }
+
+    stopAll() {
+        // This will be called from Header.tsx to kill all ringing sounds
+        const { VocalProcessor } = (window as any).beastEngines || {}
+        const { MetalSynth } = (window as any).beastEngines || {}
+        
+        // Since I can't easily access the instances without a registry, 
+        // I'll ensure they are accessible or found. 
+        // Actually, the Header.tsx has access to them via getMetalEngines().
     }
 
     getChannelGain(id: string): GainNode {

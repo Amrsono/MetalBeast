@@ -16,14 +16,27 @@ const GROUP_BORDERS = [0, 4, 8, 12]
 
 export function DrumSequencer() {
     const {
-        drumPattern, toggleDrumStep, clearDrumPattern, randomizeDrumPattern,
+        drumPatterns, drumPattern, toggleDrumStep, clearDrumPattern, randomizeDrumPattern,
         currentStep, isPlaying, drumVolumes, setDrumVolume,
+        currentPatternIdx, setPatternIdx, isArrangerMode, samplerArranger, arrangerStep
     } = useAppStore()
+
+    // Determine which pattern to display
+    let displayPattern = drumPattern
+    let displayLabel = `Editing Pattern ${currentPatternIdx + 1}`
+
+    if (isArrangerMode && samplerArranger.length > 0) {
+        const item = samplerArranger[arrangerStep]
+        if (item) {
+            displayPattern = drumPatterns[item.drumIdx] || drumPattern
+            displayLabel = `Arranger Playing: Pattern ${item.drumIdx + 1} (Step ${arrangerStep + 1})`
+        }
+    }
 
     const handlePadClick = (row: DrumRow, step: number) => {
         AudioEngine.getInstance().resume()
         toggleDrumStep(row, step)
-        if (!drumPattern[row][step]) {
+        if (!displayPattern[row][step]) {
             drumSynth.trigger(row, AudioEngine.getInstance().ctx.currentTime, drumVolumes[row])
         }
     }
@@ -32,12 +45,34 @@ export function DrumSequencer() {
         <div className="panel-card p-4 flex flex-col gap-3">
             {/* Header */}
             <div className="flex items-center justify-between mb-1">
-                <h2 className="text-xs font-bold tracking-widest text-text-muted uppercase">Drum Sequencer</h2>
+                <div className="flex flex-col">
+                    <h2 className="text-xs font-bold tracking-widest text-text-muted uppercase">Drum Sequencer</h2>
+                    <span className="text-[10px] text-cyan-400 font-mono">{displayLabel}</span>
+                </div>
                 <div className="flex gap-2">
                     <button className="btn-neon" style={{ fontSize: 9 }} onClick={() => randomizeDrumPattern()}>RND</button>
                     <button className="btn-neon btn-red" style={{ fontSize: 9 }} onClick={() => clearDrumPattern()}>CLR</button>
                 </div>
             </div>
+
+            {/* Pattern Selector for Drums */}
+            {!isArrangerMode && (
+                <div className="flex gap-1 overflow-x-auto pb-2 no-scrollbar border-b border-white/5 mb-2">
+                    {Array.from({ length: 20 }, (_, i) => (
+                        <button
+                            key={i}
+                            onClick={() => setPatternIdx(i)}
+                            className={`flex-shrink-0 w-8 h-8 rounded flex items-center justify-center font-mono text-[10px] border transition-all ${
+                                currentPatternIdx === i 
+                                ? 'bg-cyan-500/20 border-cyan-400 text-cyan-400' 
+                                : 'bg-[#1a1a26] border-white/10 text-white/30 hover:border-white/20'
+                            }`}
+                        >
+                            {i + 1}
+                        </button>
+                    ))}
+                </div>
+            )}
 
             {/* Step numbers */}
             <div className="flex gap-1 ml-16">

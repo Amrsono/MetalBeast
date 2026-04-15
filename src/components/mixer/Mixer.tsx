@@ -68,7 +68,14 @@ interface MixerChProps {
     onChange: (d: Partial<MixerChProps['ch']>) => void
 }
 function MixerChannel({ ch, onChange }: MixerChProps) {
-    const chColor = ch.id === 'drums' ? '#00d4ff' : ch.id === 'synth' ? '#8b5cf6' : ch.id === 'sampler' ? '#ec4899' : ch.id === 'deckA' ? '#10b981' : '#f59e0b'
+    let chColor = '#f59e0b' // Default orange
+    if (ch.id === 'kick' || ch.id === 'snare' || ch.id === 'hihat' || ch.id === 'perc') chColor = '#00d4ff' // Drums - Cyan
+    if (ch.id.startsWith('metal-gt')) chColor = '#ef4444' // Metal Guitar - Red
+    if (ch.id === 'metal-dr') chColor = '#f97316' // Metal Drums - Orange
+    if (ch.id === 'metal-vox') chColor = '#10b981' // Metal Vox - Green
+    if (ch.id === 'metal-vox-ext') chColor = '#06b6d4' // External Vox - Bright Cyan
+    if (ch.id === 'metal-ambient') chColor = '#8b5cf6' // Metal Ambient - Purple
+    if (ch.id.startsWith('deck')) chColor = '#10b981' // DJ Decks - Green
 
     return (
         <div className="flex flex-col items-center gap-2 px-3 border-r border-border" style={{ minWidth: 64 }}>
