@@ -163,7 +163,6 @@ export interface AppState {
 
     updateSynthParam: <K extends keyof SynthParams>(key: K, value: SynthParams[K]) => void
 
-    samplerPattern: DrumPattern
     toggleSamplerStep: (padId: number, step: number) => void
     clearSamplerPattern: () => void
     setPatternIdx: (index: number) => void
@@ -171,6 +170,7 @@ export interface AppState {
     addArrangerStep: (samplerIdx: number, drumIdx: number, repeats: number) => void
     removeArrangerStep: (index: number) => void
     clearArranger: () => void
+    advanceArranger: (step: number) => void
 
     setSamplerPad: (id: number, pad: Partial<SamplerPad>) => void
     togglePadLoop: (id: number) => void
@@ -208,7 +208,7 @@ export interface AppState {
     setMetalVocalIsolationProgress: (v: number) => void
     setMetalDualVocalActive: (v: boolean) => void
     setMetalIsExporting: (v: boolean) => void
-    setMetalExportProgress: (v: number) => void
+    setMetalExportProgress: (v: number | ((prev: number) => number)) => void
     setMetalGuitarSustain: (v: boolean) => void
     applyMetalPreset: (p: 'gilded' | 'earthquake' | 'funeral' | 'shredder') => void
 }
@@ -438,6 +438,10 @@ export const useAppStore = create<AppState>((set, get) => ({
         samplerPads: s.samplerPads.map(p => p.id === id ? { ...p, loopEnabled: !p.loopEnabled } : p)
     })),
 
+    updateSynthParam: (key, value) => set((s) => ({
+        synthParams: { ...s.synthParams, [key]: value }
+    })),
+
     setPatternIdx: (idx) => set((s) => {
         // Save current pattern before switching
         const sPatterns = [...s.samplerPatterns]
@@ -477,7 +481,7 @@ export const useAppStore = create<AppState>((set, get) => ({
         return { samplerPattern: p, samplerPatterns: sPatterns }
     }),
 
-    advanceArranger: (step) => set((s) => {
+    advanceArranger: (step: number) => set((s) => {
         if (!s.isArrangerMode || s.samplerArranger.length === 0) return {}
         if (step !== 15) return {}
 
@@ -568,7 +572,9 @@ export const useAppStore = create<AppState>((set, get) => ({
     setMetalVocalIsolationProgress: (v) => set({ metalVocalIsolationProgress: v }),
     setMetalDualVocalActive: (v) => set({ metalDualVocalActive: v }),
     setMetalIsExporting: (v) => set({ metalIsExporting: v }),
-    setMetalExportProgress: (v) => set({ metalExportProgress: v }),
+    setMetalExportProgress: (v) => set((s) => ({
+        metalExportProgress: typeof v === 'function' ? v(s.metalExportProgress) : v
+    })),
     setMetalGuitarSustain: (v) => set({ metalGuitarSustain: v }),
     applyMetalPreset: (p) => set((s) => {
         switch (p) {

@@ -100,7 +100,7 @@ export function MetalLab() {
         
         // Simulate progress for now as we'd need a complex offline context loop
         const interval = setInterval(() => {
-            setMetalExportProgress(prev => {
+            setMetalExportProgress((prev: number) => {
                 if (prev >= 1) {
                     clearInterval(interval)
                     setMetalIsExporting(false)
@@ -175,7 +175,7 @@ export function MetalLab() {
                 <div className="flex-1 min-w-[100px] flex flex-col items-center bg-zinc-950/40 border border-zinc-900 rounded p-2 gap-3 relative group hover:border-red-900 transition-colors">
                     <div className="text-[10px] font-black text-red-600 mb-1">GT-I</div>
                     <div className="w-full h-24 bg-zinc-900/50 rounded flex flex-col p-2 gap-2">
-                        <input type="range" vertical="true" min="0" max="1" step="0.01" value={metalGuitarHeat} onChange={e => setMetalGuitarHeat(Number(e.target.value))} className="w-full h-1 flex-1 accent-red-600" />
+                        <input type="range" min="0" max="1" step="0.01" value={metalGuitarHeat} onChange={e => setMetalGuitarHeat(Number(e.target.value))} className="w-full h-1 flex-1 accent-red-600" />
                         <span className="text-[8px] text-center uppercase opacity-50">HEAT</span>
                     </div>
                     <div className="flex flex-col gap-1 w-full">

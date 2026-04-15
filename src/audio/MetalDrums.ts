@@ -21,11 +21,11 @@ export class MetalDrums {
         MetalDrums.sharedNoiseBuffer = buf
     }
 
-    trigger(type: 'kick' | 'snare' | 'hihat' | 'china' | 'ride', subGenre: 'death' | 'doom' | 'heavy', time: number, velocity = 1.0) {
+    trigger(type: 'kick' | 'snare' | 'hihat' | 'china' | 'ride', subGenre: 'death' | 'doom' | 'heavy' | 'sludge' | 'black', time: number, velocity = 1.0) {
         switch (type) {
             case 'kick': this.playKick(subGenre, time, velocity); break
             case 'snare': this.playSnare(subGenre, time, velocity); break
-            case 'hihat': this.playHihat(subGenre, time, velocity); break
+            case 'hihat': this.playHihat(time, velocity); break
             case 'china': this.playChina(time, velocity); break
             case 'ride': this.playRide(time, velocity); break
         }

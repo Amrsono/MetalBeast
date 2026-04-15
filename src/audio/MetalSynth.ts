@@ -65,7 +65,7 @@ export class MetalSynth {
         // --- FX CHAIN ---
         const distortion = ctx.createWaveShaper()
         const distortionAmount = Math.floor(heat * (options?.shred ? 250 : 180))
-        distortion.curve = this.getDistortionCurve(distortionAmount)
+        distortion.curve = this.getDistortionCurve(distortionAmount) as any
         distortion.oversample = '4x'
 
         const cabFilter = ctx.createBiquadFilter()
@@ -207,7 +207,7 @@ export class MetalSynth {
         env.gain.exponentialRampToValueAtTime(0.001, now + 1.5)
 
         const dist = ctx.createWaveShaper()
-        dist.curve = this.getDistortionCurve(heat * 100)
+        dist.curve = this.getDistortionCurve(heat * 100) as any
 
         osc.connect(filter); sub.connect(filter); filter.connect(dist); dist.connect(env)
         env.connect(this.engine.getChannelGain('metal-bs'))
@@ -279,7 +279,7 @@ export class MetalSynth {
     }
 
     private getDistortionCurve(amount: number) {
-        if (MetalSynth.curveCache.has(amount)) return MetalSynth.curveCache.get(amount)
+        if (MetalSynth.curveCache.has(amount)) return MetalSynth.curveCache.get(amount)!
         
         const k = amount
         const n_samples = 44100

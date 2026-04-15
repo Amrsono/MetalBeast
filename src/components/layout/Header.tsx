@@ -1,7 +1,7 @@
 // Header.tsx – Transport bar: BPM, play/stop, record, global controls
 
 import { useEffect, useRef } from 'react'
-import { useAppStore } from '../../store/useAppStore'
+import { useAppStore, MetalRow } from '../../store/useAppStore'
 import { Clock } from '../../audio/Clock'
 import { DrumSynth, DrumType } from '../../audio/DrumSynth'
 import { Synth } from '../../audio/Synth'
@@ -183,18 +183,18 @@ export function Header() {
                         bpm: bpmRef.current,
                         riffType: state.metalRiffType
                     }
-                    const timeSync = clock.ctx.currentTime + (time - clock.ctx.currentTime)
+                    const timeSync = AudioEngine.getInstance().ctx.currentTime + (time - AudioEngine.getInstance().ctx.currentTime)
                     metalLogic.generateStep(step, config, timeSync)
                 }
 
                 // 6. METAL SEQUENCER
                 if (metalPattern) {
                     const { metalSynth, metalDrums, vocalProcessor } = getMetalEngines()
-                    const timeSync = clock.ctx.currentTime + (time - clock.ctx.currentTime)
+                    const timeSync = AudioEngine.getInstance().ctx.currentTime + (time - AudioEngine.getInstance().ctx.currentTime)
 
                     const isTrigger = (rowIdx: string) => {
-                        const patternVal = metalPattern[rowIdx]?.[step]
-                        const repeatVal = metalRowRepeat[rowIdx]
+                        const patternVal = metalPattern[rowIdx as MetalRow]?.[step]
+                        const repeatVal = metalRowRepeat[rowIdx as MetalRow]
                         if (patternVal) return true
                         if (!repeatVal) return false
                         
