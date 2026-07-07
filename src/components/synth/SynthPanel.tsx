@@ -43,7 +43,7 @@ export function SynthPanel() {
     return (
         <div className="panel-card p-4 flex flex-col gap-4 overflow-y-auto">
             <div className="bg-mid rounded-lg p-3 border border-border">
-                <div className="text-xs font-bold text-accent-cyan mb-3 font-mono tracking-wider">ROUTING</div>
+                <div className="text-xs font-bold text-accent-cyan mb-3 font-mono tracking-wider section-label">ROUTING</div>
                 <div className="flex gap-2 flex-wrap">
                     {(['lead', 'bass', 'pad', 'arp', 'cntr', 'keys', 'fx'] as const).map(ch => (
                         <button key={ch} onClick={() => updateSynthParam('channelId', ch)}
@@ -55,10 +55,10 @@ export function SynthPanel() {
                 </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
                 {/* OSC 1 */}
                 <div className="bg-mid rounded-lg p-3 border border-border">
-                    <div className="text-xs font-bold text-accent-purple mb-2 font-mono tracking-wider">OSC 1</div>
+                    <div className="text-xs font-bold text-accent-purple mb-2 font-mono tracking-wider section-label">OSC 1</div>
                     <OscSelector value={synthParams.osc1Type as UISynthType} onChange={v => updateSynthParam('osc1Type', v)} />
                     <div className="mt-3">
                         <Knob value={synthParams.osc1Gain} min={0} max={1} label="LEVEL" color="#8b5cf6"
@@ -68,7 +68,7 @@ export function SynthPanel() {
 
                 {/* OSC 2 */}
                 <div className="bg-mid rounded-lg p-3 border border-border">
-                    <div className="text-xs font-bold text-accent-cyan mb-2 font-mono tracking-wider">OSC 2</div>
+                    <div className="text-xs font-bold text-accent-cyan mb-2 font-mono tracking-wider section-label">OSC 2</div>
                     <OscSelector value={synthParams.osc2Type as UISynthType} onChange={v => updateSynthParam('osc2Type', v)} />
                     <div className="mt-3 flex gap-3">
                         <Knob value={synthParams.osc2Gain} min={0} max={1} label="LEVEL" color="#00d4ff"
@@ -81,8 +81,8 @@ export function SynthPanel() {
 
             {/* ADSR */}
             <div className="bg-mid rounded-lg p-3 border border-border">
-                <div className="text-xs font-bold text-accent-green mb-3 font-mono tracking-wider">ENVELOPE (ADSR)</div>
-                <div className="flex gap-4">
+                <div className="text-xs font-bold text-accent-green mb-3 font-mono tracking-wider section-label">ENVELOPE (ADSR)</div>
+                <div className="flex gap-4 flex-wrap">
                     <Knob value={synthParams.attack} min={0.001} max={4} label="ATTACK" unit="s" color="#10b981"
                         onChange={v => updateSynthParam('attack', v)} />
                     <Knob value={synthParams.decay} min={0.001} max={4} label="DECAY" unit="s" color="#10b981"
@@ -101,8 +101,8 @@ export function SynthPanel() {
 
             {/* Filter */}
             <div className="bg-mid rounded-lg p-3 border border-border">
-                <div className="text-xs font-bold text-accent-pink mb-3 font-mono tracking-wider">LOW-PASS FILTER</div>
-                <div className="flex gap-4">
+                <div className="text-xs font-bold text-accent-pink mb-3 font-mono tracking-wider section-label">LOW-PASS FILTER</div>
+                <div className="flex gap-4 flex-wrap">
                     <Knob value={synthParams.filterFreq} min={80} max={18000} label="CUTOFF" unit="Hz" color="#ec4899" size={56}
                         onChange={v => updateSynthParam('filterFreq', v)} />
                     <Knob value={synthParams.filterQ} min={0.1} max={20} label="RESONANCE" color="#ec4899" size={56}
@@ -112,7 +112,7 @@ export function SynthPanel() {
 
             {/* Test keyboard */}
             <div className="bg-mid rounded-lg p-3 border border-border">
-                <div className="text-xs font-bold text-accent-orange mb-3 font-mono tracking-wider">TEST KEYBOARD</div>
+                <div className="text-xs font-bold text-accent-orange mb-3 font-mono tracking-wider section-label">TEST KEYBOARD</div>
                 <div className="flex gap-1 flex-wrap">
                     {[60, 62, 64, 65, 67, 69, 71, 72, 74, 76].map(midi => (
                         <button key={midi} 
@@ -120,7 +120,7 @@ export function SynthPanel() {
                             onPointerUp={() => handleNoteOff(midi)}
                             onMouseLeave={() => handleNoteOff(midi)}
                             className="btn-neon btn-purple"
-                            style={{ fontSize: 9, padding: '6px 10px' }}>
+                            style={{ fontSize: 11, padding: '8px 12px', minHeight: 44 }}>
                             {['C', 'D', 'E', 'F', 'G', 'A', 'B', 'C', 'D', 'E'][midi - 60 < 0 ? 0 : midi - 60 > 9 ? 9 : midi - 60]}
                             {Math.floor(midi / 12) - 1}
                         </button>

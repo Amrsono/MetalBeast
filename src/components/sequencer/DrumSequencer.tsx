@@ -62,7 +62,7 @@ export function DrumSequencer() {
                         <button
                             key={i}
                             onClick={() => setPatternIdx(i)}
-                            className={`flex-shrink-0 w-8 h-8 rounded flex items-center justify-center font-mono text-[10px] border transition-all ${
+                            className={`pattern-btn flex-shrink-0 w-8 h-8 rounded flex items-center justify-center font-mono text-[10px] border transition-all ${
                                 currentPatternIdx === i 
                                 ? 'bg-cyan-500/20 border-cyan-400 text-cyan-400' 
                                 : 'bg-[#1a1a26] border-white/10 text-white/30 hover:border-white/20'
@@ -75,21 +75,22 @@ export function DrumSequencer() {
             )}
 
             {/* Step numbers */}
-            <div className="flex gap-1 ml-16">
+            <div className="flex gap-1" style={{ marginLeft: 'clamp(56px, 9vw, 80px)' }}>
                 {Array.from({ length: 16 }, (_, i) => (
-                    <div key={i} className="flex-1 text-center text-xs font-mono"
-                        style={{ color: i % 4 === 0 ? '#00d4ff' : '#374151', fontSize: 8 }}>
+                    <div key={i} className="flex-1 text-center font-mono"
+                        style={{ color: i % 4 === 0 ? '#00d4ff' : '#374151', fontSize: 'clamp(8px, 1.1vw, 11px)' }}>
                         {i + 1}
                     </div>
                 ))}
             </div>
 
             {/* Rows */}
+            <div className="drum-step-grid flex flex-col gap-1">
             {DRUM_ROWS.map(row => (
                 <div key={row} className="flex items-center gap-1">
                     {/* Row label */}
-                    <div className="w-14 flex flex-col gap-0.5">
-                        <span className="text-xs font-bold font-mono tracking-wider" style={{ fontSize: 9, color: row === 'kick' ? '#00d4ff' : row === 'snare' ? '#8b5cf6' : row === 'hihat' ? '#ec4899' : row === 'clap' ? '#f59e0b' : '#10b981' }}>
+                    <div className="drum-row-label flex flex-col gap-0.5" style={{ width: 'clamp(52px, 8vw, 72px)', flexShrink: 0 }}>
+                        <span className="font-bold font-mono tracking-wider section-label" style={{ fontSize: 'clamp(9px, 1.1vw, 11px)', color: row === 'kick' ? '#00d4ff' : row === 'snare' ? '#8b5cf6' : row === 'hihat' ? '#ec4899' : row === 'clap' ? '#f59e0b' : '#10b981' }}>
                             {DRUM_LABELS[row]}
                         </span>
                         <input
@@ -97,7 +98,7 @@ export function DrumSequencer() {
                             value={drumVolumes[row]}
                             onChange={e => setDrumVolume(row, Number(e.target.value))}
                             className="w-full"
-                            style={{ accentColor: row === 'kick' ? '#00d4ff' : row === 'snare' ? '#8b5cf6' : row === 'hihat' ? '#ec4899' : row === 'clap' ? '#f59e0b' : '#10b981', height: 3, cursor: 'pointer' }}
+                            style={{ accentColor: row === 'kick' ? '#00d4ff' : row === 'snare' ? '#8b5cf6' : row === 'hihat' ? '#ec4899' : row === 'clap' ? '#f59e0b' : '#10b981', cursor: 'pointer' }}
                         />
                     </div>
 
@@ -108,7 +109,7 @@ export function DrumSequencer() {
                             id={`step-${row}-${step}`}
                             onClick={() => handlePadClick(row, step)}
                             className={`
-                flex-1 rounded transition-all duration-75
+                tablet-step flex-1 rounded transition-all duration-75
                 ${drumPattern[row]?.[step] ? ROW_COLORS[row] : 'step-off'}
                 ${isPlaying && currentStep === step ? 'step-current' : ''}
                 ${GROUP_BORDERS.includes(step) ? 'ml-0.5' : ''}
@@ -118,9 +119,10 @@ export function DrumSequencer() {
                     ))}
                 </div>
             ))}
+            </div>
 
             {/* Bottom bar: step length indicator */}
-            <div className="flex gap-1 ml-16 mt-1">
+            <div className="flex gap-1 mt-1" style={{ marginLeft: 'clamp(56px, 9vw, 80px)' }}>
                 {Array.from({ length: 16 }, (_, i) => (
                     <div key={i} className="flex-1 rounded-full transition-all duration-75"
                         style={{

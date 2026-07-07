@@ -32,10 +32,10 @@ export function Mixer() {
                 ))}
 
                 {/* Master */}
-                <div className="flex flex-col items-center gap-2 px-4 border-l border-border" style={{ minWidth: 72 }}>
+                <div className="flex flex-col items-center gap-2 px-4 border-l border-border mixer-channel" style={{ minWidth: 72 }}>
                     <span className="text-xs font-bold font-mono tracking-wider" style={{ color: '#00d4ff' }}>MASTER</span>
                     {/* Fader */}
-                    <div className="relative flex-1 flex justify-center items-center" style={{ height: 140 }}>
+                    <div className="mixer-fader relative flex-1 flex justify-center items-center" style={{ height: 140 }}>
                         <div className="absolute h-full w-1 rounded-full" style={{ background: '#2d2d4a' }} />
                         <input
                             type="range" min={0} max={1} step={0.01} value={masterVolume}
@@ -78,19 +78,19 @@ function MixerChannel({ ch, onChange }: MixerChProps) {
     if (ch.id.startsWith('deck')) chColor = '#10b981' // DJ Decks - Green
 
     return (
-        <div className="flex flex-col items-center gap-2 px-3 border-r border-border" style={{ minWidth: 64 }}>
-            <span className="text-xs font-bold font-mono tracking-wider" style={{ color: chColor, fontSize: 9 }}>{ch.label}</span>
+        <div className="flex flex-col items-center gap-2 px-3 border-r border-border mixer-channel" style={{ minWidth: 64 }}>
+            <span className="text-xs font-bold font-mono tracking-wider section-label" style={{ color: chColor, fontSize: 9 }}>{ch.label}</span>
 
             {/* Pan */}
             <Knob value={ch.pan} min={-1} max={1} label="PAN" color={chColor} size={36}
                 onChange={v => onChange({ pan: v })} />
 
             {/* Fader */}
-            <div style={{ height: 100, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <div className="mixer-fader" style={{ height: 100, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                 <input
                     type="range" min={0} max={1} step={0.01} value={ch.volume}
                     onChange={e => onChange({ volume: Number(e.target.value) })}
-                    style={{ writingMode: 'vertical-lr' as const, direction: 'rtl' as const, accentColor: chColor, cursor: 'pointer', height: 100, width: 20 }}
+                    style={{ writingMode: 'vertical-lr' as const, direction: 'rtl' as const, accentColor: chColor, cursor: 'pointer', height: '100%', width: 20 }}
                 />
             </div>
 
